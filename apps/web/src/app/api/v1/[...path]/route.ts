@@ -13,7 +13,6 @@ const HOP_BY_HOP_HEADERS = new Set([
   'transfer-encoding',
   'upgrade',
   'host',
-  'content-length',
 ]);
 
 const NULL_BODY_STATUSES = new Set([204, 205, 304]);
@@ -44,7 +43,9 @@ async function proxyRequest(
 
   const headers = new Headers();
   request.headers.forEach((value, key) => {
-    if (!HOP_BY_HOP_HEADERS.has(key.toLowerCase())) {
+    const lower = key.toLowerCase();
+    // Preserve content-length for multipart uploads and range requests; drop hop-by-hop headers.
+    if (!HOP_BY_HOP_HEADERS.has(lower)) {
       headers.set(key, value);
     }
   });
@@ -56,17 +57,21 @@ async function proxyRequest(
   }
 
   const hasBody = request.method !== 'GET' && request.method !== 'HEAD';
-  const body = hasBody ? await request.arrayBuffer() : undefined;
+  const fetchInit: RequestInit & { duplex?: 'half' } = {
+    method: request.method,
+    headers,
+    body: hasBody ? request.body : undefined,
+    redirect: 'manual',
+    cache: 'no-store',
+  };
+  if (hasBody && request.body) {
+    // Stream request body directly to the NestJS API without buffering large uploads in RAM.
+    fetchInit.duplex = 'half';
+  }
 
   let upstream: Response;
   try {
-    upstream = await fetch(targetUrl, {
-      method: request.method,
-      headers,
-      body,
-      redirect: 'manual',
-      cache: 'no-store',
-    });
+    upstream = await fetch(targetUrl, fetchInit);
   } catch {
     return NextResponse.json(
       {
@@ -102,8 +107,8 @@ async function proxyRequest(
     });
   }
 
-  const responseBody = await upstream.arrayBuffer();
-  return new NextResponse(responseBody, {
+  // Stream response body directly (preserves HTTP Range 206 video/audio playback efficiency).
+  return new NextResponse(upstream.body, {
     status: upstream.status,
     statusText: upstream.statusText,
     headers: responseHeaders,

@@ -10,6 +10,7 @@ import { CommonModule } from './common/common.module';
 import { GlobalExceptionFilter } from './common/global-exception.filter';
 import { validateEnv } from './config/env';
 import { HealthModule } from './health/health.module';
+import { MediaModule } from './media/media.module';
 import { PrismaModule } from './prisma/prisma.module';
 
 @Module({
@@ -34,6 +35,7 @@ import { PrismaModule } from './prisma/prisma.module';
     AuthModule,
     BrandModule,
     AccountsModule,
+    MediaModule,
   ],
   providers: [
     {

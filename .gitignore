@@ -29,6 +29,9 @@ pnpm-debug.log*
 .DS_Store
 Thumbs.db
 
+# Local runtime media storage (never commit uploaded files)
+var/
+
 # IDE
 .vscode/*
 !.vscode/extensions.json

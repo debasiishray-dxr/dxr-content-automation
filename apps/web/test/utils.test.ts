@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cn, formatActionLabel, formatDateTime } from '../src/lib/utils';
+import { cn, formatActionLabel, formatBytes, formatDateTime } from '../src/lib/utils';
 
 describe('web utility helpers', () => {
   it('joins truthy class names', () => {
@@ -9,6 +9,13 @@ describe('web utility helpers', () => {
   it('formats audit action identifiers into readable labels', () => {
     expect(formatActionLabel('AUTH_LOGIN_SUCCESS')).toBe('Auth Login Success');
     expect(formatActionLabel('BRAND_PROFILE_UPDATED')).toBe('Brand Profile Updated');
+  });
+
+  it('formats byte sizes cleanly', () => {
+    expect(formatBytes(0)).toBe('0 B');
+    expect(formatBytes(512)).toBe('512 B');
+    expect(formatBytes(2048)).toBe('2.0 KB');
+    expect(formatBytes(10 * 1024 * 1024)).toBe('10.0 MB');
   });
 
   it('handles missing or invalid dates cleanly', () => {

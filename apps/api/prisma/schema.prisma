@@ -45,6 +45,7 @@ model User {
   connectedSocialAccount SocialConnection[] @relation("SocialConnectionActor")
   updatedBrandProfiles   BrandProfile[]     @relation("BrandProfileUpdater")
   auditLogs              AuditLog[]         @relation("AuditActor")
+  mediaAssets            MediaAsset[]       @relation("MediaUploader")
 
   @@map("users")
 }
@@ -136,4 +137,58 @@ model AuditLog {
   @@index([status])
   @@index([actorUserId])
   @@map("audit_logs")
+}
+
+enum MediaCategory {
+  IMAGE
+  VIDEO
+  AUDIO
+}
+
+enum MediaProcessingStatus {
+  READY
+  PENDING
+  PROCESSING
+  FAILED
+}
+
+model MediaAsset {
+  id               String                @id @default(uuid()) @db.Uuid
+  originalFilename String                @map("original_filename") @db.VarChar(255)
+  storageKey       String                @unique @map("storage_key") @db.VarChar(255)
+  storageDriver    String                @default("local") @map("storage_driver") @db.VarChar(32)
+  sha256Hash       String                @unique @map("sha256_hash") @db.Char(64)
+  mimeType         String                @map("mime_type") @db.VarChar(100)
+  category         MediaCategory
+  fileSize         BigInt                @map("file_size")
+  processingStatus MediaProcessingStatus @default(READY) @map("processing_status")
+  uploadedByUserId String?               @map("uploaded_by_user_id") @db.Uuid
+  createdAt        DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  uploadedBy User?          @relation("MediaUploader", fields: [uploadedByUserId], references: [id], onDelete: SetNull)
+  metadata   MediaMetadata?
+
+  @@index([category])
+  @@index([createdAt(sort: Desc)])
+  @@index([processingStatus])
+  @@index([uploadedByUserId])
+  @@index([originalFilename])
+  @@map("media_assets")
+}
+
+model MediaMetadata {
+  id              String   @id @default(uuid()) @db.Uuid
+  mediaAssetId    String   @unique @map("media_asset_id") @db.Uuid
+  width           Int?
+  height          Int?
+  durationSeconds Float?   @map("duration_seconds")
+  detectedFormat  String?  @map("detected_format") @db.VarChar(64)
+  extra           Json?
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  mediaAsset MediaAsset @relation(fields: [mediaAssetId], references: [id], onDelete: Cascade)
+
+  @@map("media_metadata")
 }
