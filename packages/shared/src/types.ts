@@ -146,3 +146,151 @@ export interface MediaListResponse {
 export interface MediaDuplicateErrorResponse extends ApiErrorResponse {
   duplicateAsset?: MediaAssetDto;
 }
+
+export interface ContentMediaAttachmentDto {
+  id: string;
+  contentPostId: string;
+  contentVariantId: string | null;
+  mediaAssetId: string;
+  sortOrder: number;
+  altText: string | null;
+  mediaAsset: MediaAssetDto;
+  createdAt: string;
+}
+
+export interface ContentActorDto {
+  id: string;
+  email: string;
+  displayName: string;
+}
+
+export interface ContentVariantDto {
+  id: string;
+  contentPostId: string;
+  platform: Platform;
+  title: string | null;
+  caption: string;
+  currentRevision: number;
+  approvalStatus: 'UNAPPROVED' | 'APPROVED' | 'REVOKED';
+  approvedRevision: number | null;
+  approvedAt: string | null;
+  approvedBy: ContentActorDto | null;
+  attachments: ContentMediaAttachmentDto[];
+  revisionCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ContentPostSummaryDto {
+  id: string;
+  title: string;
+  masterCaption: string;
+  status: 'IDEA' | 'DRAFT' | 'IN_REVIEW' | 'READY';
+  currentRevision: number;
+  platforms: Platform[];
+  approvedPlatforms: Platform[];
+  variantSummaries: Array<{
+    platform: Platform;
+    approvalStatus: 'UNAPPROVED' | 'APPROVED' | 'REVOKED';
+    currentRevision: number;
+    approvedRevision: number | null;
+    attachmentCount: number;
+  }>;
+  attachmentCount: number;
+  primaryThumbnailUrl: string | null;
+  primaryMediaCategory: 'IMAGE' | 'VIDEO' | 'AUDIO' | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ContentPostDto {
+  id: string;
+  title: string;
+  masterCaption: string;
+  status: 'IDEA' | 'DRAFT' | 'IN_REVIEW' | 'READY';
+  currentRevision: number;
+  createdBy: ContentActorDto | null;
+  attachments: ContentMediaAttachmentDto[];
+  variants: ContentVariantDto[];
+  revisionCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ContentListResponse {
+  items: ContentPostSummaryDto[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+  summary: {
+    totalCount: number;
+    ideaCount: number;
+    draftCount: number;
+    inReviewCount: number;
+    readyCount: number;
+  };
+}
+
+export interface ContentRevisionDto {
+  id: string;
+  contentPostId: string;
+  revisionNumber: number;
+  title: string;
+  masterCaption: string;
+  status: 'IDEA' | 'DRAFT' | 'IN_REVIEW' | 'READY';
+  platforms: Platform[];
+  mediaAssetIds: string[];
+  changeSummary: string | null;
+  restoredFromRevision: number | null;
+  createdBy: ContentActorDto | null;
+  createdAt: string;
+}
+
+export interface ContentVariantRevisionDto {
+  id: string;
+  contentVariantId: string;
+  revisionNumber: number;
+  title: string | null;
+  caption: string;
+  mediaAssetIds: string[];
+  changeSummary: string | null;
+  restoredFromRevision: number | null;
+  createdBy: ContentActorDto | null;
+  createdAt: string;
+}
+
+export interface ContentVariantApprovalDto {
+  id: string;
+  contentVariantId: string;
+  revisionNumber: number;
+  action: 'UNAPPROVED' | 'APPROVED' | 'REVOKED';
+  note: string | null;
+  actor: ContentActorDto | null;
+  createdAt: string;
+}
+
+export interface ContentVariantHistoryResponse {
+  platform: Platform;
+  currentRevision: number;
+  approvalStatus: 'UNAPPROVED' | 'APPROVED' | 'REVOKED';
+  approvedRevision: number | null;
+  revisions: ContentVariantRevisionDto[];
+  approvals: ContentVariantApprovalDto[];
+}
+
+export interface ContentMutationResponse {
+  changed: boolean;
+  approvalInvalidated?: boolean;
+  warnings?: string[];
+  post: ContentPostDto;
+}
+
+export interface ContentVariantMutationResponse {
+  changed: boolean;
+  approvalInvalidated: boolean;
+  warnings?: string[];
+  variant: ContentVariantDto;
+}
