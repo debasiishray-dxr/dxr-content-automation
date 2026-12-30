@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  AUDIT_ACTIONS,
   AuditQuerySchema,
+  isValidIanaTimezone,
   LoginSchema,
   PlatformSchema,
   SUPPORTED_PLATFORMS,
@@ -25,19 +27,29 @@ describe('@dxr/shared platforms and schemas', () => {
     expect(LoginSchema.safeParse({ email: 'a@b.co', password: '' }).success).toBe(false);
   });
 
-  it('validates brand profile updates and blocks empty payloads or invalid URLs', () => {
+  it('validates brand profile updates including URLs, hex colors, and IANA timezones', () => {
     expect(UpdateBrandProfileSchema.safeParse({}).success).toBe(false);
     expect(
       UpdateBrandProfileSchema.safeParse({ primaryWebsiteUrl: 'javascript:alert(1)' }).success,
     ).toBe(false);
+    expect(UpdateBrandProfileSchema.safeParse({ timezone: 'Not/A_Real_Zone' }).success).toBe(false);
+    expect(UpdateBrandProfileSchema.safeParse({ brandColors: { primary: '#123' } }).success).toBe(
+      false,
+    );
+
+    expect(isValidIanaTimezone('UTC')).toBe(true);
+    expect(isValidIanaTimezone('Asia/Kolkata')).toBe(true);
+    expect(isValidIanaTimezone('Mars/Olympus_Mons')).toBe(false);
 
     const parsed = UpdateBrandProfileSchema.parse({
       brandName: 'DXR Studios',
       tagline: '',
       primaryWebsiteUrl: 'https://example.com',
+      timezone: 'Asia/Kolkata',
       brandColors: { primary: '#0F766E' },
     });
     expect(parsed.tagline).toBeNull();
+    expect(parsed.timezone).toBe('Asia/Kolkata');
     expect(parsed.brandColors?.primary).toBe('#0F766E');
   });
 
@@ -50,5 +62,7 @@ describe('@dxr/shared platforms and schemas', () => {
       limit: 10,
       status: 'FAILURE',
     });
+    expect(AUDIT_ACTIONS).toContain('AUTH_LOGIN_SUCCESS');
+    expect(AUDIT_ACTIONS).toContain('BRAND_PROFILE_UPDATED');
   });
 });

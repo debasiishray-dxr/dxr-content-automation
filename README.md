@@ -110,3 +110,5 @@ Ensure `TOKEN_ENCRYPTION_KEY` is exported in your environment or `.env` file bef
 - [Architecture](docs/ARCHITECTURE.md)
 - [Environment Configuration](docs/ENVIRONMENT.md)
 - [Security Design](docs/SECURITY.md)
+- [Phase 1.1 Audit Report](docs/PHASE_1_1_AUDIT.md)
+- [Phase 1.1 Test Report](docs/PHASE_1_1_TEST_REPORT.md)

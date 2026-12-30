@@ -9,6 +9,12 @@ import {
 import type { Request, Response } from 'express';
 import type { ApiErrorResponse } from '@dxr/shared';
 
+interface HttpErrorLike extends Error {
+  status?: number;
+  statusCode?: number;
+  type?: string;
+}
+
 @Catch()
 export class GlobalExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger(GlobalExceptionFilter.name);
@@ -17,6 +23,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
     const request = ctx.getRequest<Request>();
+    const safePath = request.originalUrl.split('?')[0] ?? request.originalUrl;
 
     let statusCode = HttpStatus.INTERNAL_SERVER_ERROR;
     let error = 'Internal Server Error';
@@ -43,12 +50,23 @@ export class GlobalExceptionFilter implements ExceptionFilter {
         }
       }
     } else if (exception instanceof Error) {
-      this.logger.error(
-        `Unhandled exception on ${request.method} ${request.originalUrl}: ${exception.message}`,
-        exception.stack,
-      );
+      const httpLike = exception as HttpErrorLike;
+      if (httpLike.type === 'entity.parse.failed' || httpLike.status === 400) {
+        statusCode = HttpStatus.BAD_REQUEST;
+        error = 'Bad Request';
+        message = 'Malformed JSON request body.';
+      } else if (httpLike.type === 'entity.too.large' || httpLike.status === 413) {
+        statusCode = HttpStatus.PAYLOAD_TOO_LARGE;
+        error = 'Payload Too Large';
+        message = 'Request payload exceeds the maximum allowed size.';
+      } else {
+        this.logger.error(
+          `Unhandled exception on ${request.method} ${safePath}: ${exception.message}`,
+          exception.stack,
+        );
+      }
     } else {
-      this.logger.error(`Non-error exception on ${request.method} ${request.originalUrl}`);
+      this.logger.error(`Non-error exception on ${request.method} ${safePath}`);
     }
 
     const payload: ApiErrorResponse = {
@@ -57,7 +75,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       message,
       ...(details ? { details } : {}),
       timestamp: new Date().toISOString(),
-      path: request.originalUrl,
+      path: safePath,
     };
 
     response.status(statusCode).json(payload);

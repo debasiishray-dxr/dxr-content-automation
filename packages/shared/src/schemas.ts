@@ -34,6 +34,24 @@ const OptionalTextSchema = (maxLength: number) =>
     .union([z.string().trim().max(maxLength), z.null()])
     .transform((value) => (value === '' ? null : value));
 
+export function isValidIanaTimezone(timeZone: string): boolean {
+  try {
+    Intl.DateTimeFormat(undefined, { timeZone });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export const TimezoneSchema = z
+  .string()
+  .trim()
+  .min(1, 'Timezone is required.')
+  .max(64)
+  .refine(isValidIanaTimezone, {
+    message: 'Enter a valid IANA timezone (e.g. UTC, Asia/Kolkata, America/New_York).',
+  });
+
 export const BrandColorsSchema = z
   .object({
     primary: z
@@ -61,7 +79,7 @@ export const UpdateBrandProfileSchema = z
     primaryWebsiteUrl: OptionalHttpsOrHttpUrlSchema.optional(),
     defaultTone: OptionalTextSchema(120).optional(),
     primaryLanguage: z.string().trim().min(2).max(20).optional(),
-    timezone: z.string().trim().min(1).max(64).optional(),
+    timezone: TimezoneSchema.optional(),
     contentGuidelines: OptionalTextSchema(4000).optional(),
     brandColors: z.union([BrandColorsSchema, z.null()]).optional(),
   })
@@ -71,6 +89,14 @@ export const UpdateBrandProfileSchema = z
   });
 
 export type UpdateBrandProfileInput = z.infer<typeof UpdateBrandProfileSchema>;
+
+export const AUDIT_ACTIONS = [
+  'AUTH_LOGIN_SUCCESS',
+  'AUTH_LOGIN_FAILED',
+  'AUTH_LOGOUT',
+  'BRAND_PROFILE_UPDATED',
+  'SYSTEM_ADMIN_SEEDED',
+] as const;
 
 export const AuditQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),

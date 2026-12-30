@@ -1,6 +1,7 @@
-import { Controller, Get } from '@nestjs/common';
-import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Controller, Get, HttpStatus, Res } from '@nestjs/common';
+import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
+import type { Response } from 'express';
 import type { HealthResponse } from '@dxr/shared';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -12,13 +13,19 @@ export class HealthController {
   @Get()
   @SkipThrottle()
   @ApiOperation({ summary: 'Check API and PostgreSQL database health' })
-  async check(): Promise<HealthResponse> {
+  @ApiResponse({ status: 200, description: 'API and database are healthy.' })
+  @ApiResponse({ status: 503, description: 'Database is unreachable.' })
+  async check(@Res({ passthrough: true }) response: Response): Promise<HealthResponse> {
     let database: 'connected' | 'disconnected' = 'connected';
 
     try {
       await this.prisma.$queryRaw`SELECT 1`;
     } catch {
       database = 'disconnected';
+    }
+
+    if (database === 'disconnected') {
+      response.status(HttpStatus.SERVICE_UNAVAILABLE);
     }
 
     return {
