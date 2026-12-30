@@ -65,8 +65,22 @@ export function PlatformCard({
               <dt className="text-[var(--text-muted)]">Token Storage</dt>
               <dd className="mt-1 font-medium text-[var(--text-primary)]">AES-256-GCM Ready</dd>
             </div>
+            <div>
+              <dt className="text-[var(--text-muted)]">Authorized Scopes</dt>
+              <dd className="mt-1 font-medium text-[var(--text-primary)]">
+                {account.scopes.length > 0 ? account.scopes.join(', ') : 'None'}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[var(--text-muted)]">Last Synced</dt>
+              <dd className="mt-1 font-medium text-[var(--text-primary)]">
+                {account.lastSyncedAt
+                  ? new Date(account.lastSyncedAt).toLocaleDateString()
+                  : 'Never'}
+              </dd>
+            </div>
             <div className="col-span-2">
-              <dt className="text-[var(--text-muted)]">Phase 1 Status</dt>
+              <dt className="text-[var(--text-muted)]">Integration Status</dt>
               <dd className="mt-1 text-[var(--text-secondary)]">{account.integrationNote}</dd>
             </div>
           </dl>
@@ -76,7 +90,7 @@ export function PlatformCard({
       <div className="flex items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3.5">
         <span className="inline-flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
           <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-          OAuth unavailable in Phase 1
+          OAuth unavailable (coming later)
         </span>
         <button
           type="button"

@@ -48,7 +48,7 @@ export const PLATFORM_METADATA: Readonly<Record<Platform, PlatformMetadata>> = {
     name: 'Instagram',
     shortLabel: 'IG',
     description: 'Reels, carousels, image posts, and stories via Instagram Graph API.',
-    integrationNote: 'OAuth integration scheduled for Phase 2.',
+    integrationNote: 'OAuth integration planned for a later phase.',
     accountLimit: 1,
   },
   FACEBOOK: {
@@ -56,7 +56,7 @@ export const PLATFORM_METADATA: Readonly<Record<Platform, PlatformMetadata>> = {
     name: 'Facebook',
     shortLabel: 'FB',
     description: 'Page posts, videos, and scheduled updates via Meta Graph API.',
-    integrationNote: 'OAuth integration scheduled for Phase 2.',
+    integrationNote: 'OAuth integration planned for a later phase.',
     accountLimit: 1,
   },
   YOUTUBE: {
@@ -64,7 +64,7 @@ export const PLATFORM_METADATA: Readonly<Record<Platform, PlatformMetadata>> = {
     name: 'YouTube',
     shortLabel: 'YT',
     description: 'Videos, Shorts, titles, and descriptions via YouTube Data API v3.',
-    integrationNote: 'OAuth integration scheduled for Phase 2.',
+    integrationNote: 'OAuth integration planned for a later phase.',
     accountLimit: 1,
   },
   WHATSAPP_CHANNEL: {
@@ -72,7 +72,7 @@ export const PLATFORM_METADATA: Readonly<Record<Platform, PlatformMetadata>> = {
     name: 'WhatsApp Channel',
     shortLabel: 'WA',
     description: 'Broadcast updates and announcements to your official WhatsApp Channel.',
-    integrationNote: 'Channel integration scheduled for Phase 2.',
+    integrationNote: 'Channel integration planned for a later phase.',
     accountLimit: 1,
   },
 };

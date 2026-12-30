@@ -1,6 +1,8 @@
+import { Logger } from '@nestjs/common';
 import type { NextFunction, Request, Response } from 'express';
 
 const UNSAFE_METHODS = new Set(['POST', 'PATCH', 'PUT', 'DELETE']);
+const originLogger = new Logger('OriginCheck');
 
 function extractOrigin(headerValue: string | undefined): string | null {
   if (!headerValue) return null;
@@ -37,12 +39,16 @@ export function createOriginCheckMiddleware(allowedOrigins: string[]) {
 
     const requestOrigin = extractOrigin(originHeader ?? refererHeader);
     if (!requestOrigin || !allowSet.has(requestOrigin)) {
+      const safePath = request.originalUrl.split('?')[0];
+      originLogger.warn(
+        `Rejected cross-origin ${request.method} ${safePath} (origin=${originHeader ? String(originHeader).slice(0, 120) : 'none'})`,
+      );
       response.status(403).json({
         statusCode: 403,
         error: 'Forbidden',
         message: 'Cross-origin request rejected.',
         timestamp: new Date().toISOString(),
-        path: request.originalUrl.split('?')[0],
+        path: safePath,
       });
       return;
     }
