@@ -7,6 +7,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
+import { createOriginCheckMiddleware } from './common/origin-check.middleware';
 import type { AppEnv } from './config/env';
 
 async function bootstrap(): Promise<void> {
@@ -24,6 +25,11 @@ async function bootstrap(): Promise<void> {
   const enableSwagger = configService.get('ENABLE_SWAGGER', { infer: true });
   const cookieName = configService.get('SESSION_COOKIE_NAME', { infer: true });
 
+  const allowedOrigins = corsOrigin
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
   if (trustProxy) {
     app.set('trust proxy', 1);
   }
@@ -31,12 +37,10 @@ async function bootstrap(): Promise<void> {
   app.disable('x-powered-by');
   app.use(helmet());
   app.use(cookieParser());
+  app.use(createOriginCheckMiddleware(allowedOrigins));
 
   app.enableCors({
-    origin: corsOrigin
-      .split(',')
-      .map((origin) => origin.trim())
-      .filter(Boolean),
+    origin: allowedOrigins,
     credentials: true,
     methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],

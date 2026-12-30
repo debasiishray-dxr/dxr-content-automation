@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { buildProxyTargetUrl } from '@/lib/proxy-utils';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,6 +16,8 @@ const HOP_BY_HOP_HEADERS = new Set([
   'content-length',
 ]);
 
+const NULL_BODY_STATUSES = new Set([204, 205, 304]);
+
 function resolveApiBaseUrl(): string {
   return (process.env.API_INTERNAL_URL ?? 'http://localhost:4000').replace(/\/+$/, '');
 }
@@ -24,8 +27,20 @@ async function proxyRequest(
   context: { params: Promise<{ path: string[] }> },
 ): Promise<NextResponse> {
   const { path } = await context.params;
-  const targetUrl = new URL(`${resolveApiBaseUrl()}/api/v1/${path.join('/')}`);
-  targetUrl.search = request.nextUrl.search;
+  const targetUrl = buildProxyTargetUrl(resolveApiBaseUrl(), path, request.nextUrl.search);
+
+  if (!targetUrl) {
+    return NextResponse.json(
+      {
+        statusCode: 400,
+        error: 'Bad Request',
+        message: 'Invalid API proxy path.',
+        timestamp: new Date().toISOString(),
+        path: request.nextUrl.pathname,
+      },
+      { status: 400 },
+    );
+  }
 
   const headers = new Headers();
   request.headers.forEach((value, key) => {
@@ -77,6 +92,14 @@ async function proxyRequest(
     typeof upstream.headers.getSetCookie === 'function' ? upstream.headers.getSetCookie() : [];
   for (const cookie of setCookies) {
     responseHeaders.append('set-cookie', cookie);
+  }
+
+  if (NULL_BODY_STATUSES.has(upstream.status) || request.method === 'HEAD') {
+    return new NextResponse(null, {
+      status: upstream.status,
+      statusText: upstream.statusText,
+      headers: responseHeaders,
+    });
   }
 
   const responseBody = await upstream.arrayBuffer();

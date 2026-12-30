@@ -1,6 +1,6 @@
 'use client';
 
-import type { AuditListResponse } from '@dxr/shared';
+import { AUDIT_ACTIONS, type AuditListResponse } from '@dxr/shared';
 import { ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { PageHeader } from '@/components/page-header';
@@ -14,6 +14,7 @@ export default function AuditPage() {
   const [data, setData] = useState<AuditListResponse | null>(null);
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState<string>('');
+  const [actionFilter, setActionFilter] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -25,6 +26,7 @@ export default function AuditPage() {
         page,
         limit: 15,
         status: statusFilter || undefined,
+        action: actionFilter || undefined,
       });
       setData(res);
     } catch (err) {
@@ -32,7 +34,7 @@ export default function AuditPage() {
     } finally {
       setLoading(false);
     }
-  }, [page, statusFilter]);
+  }, [page, statusFilter, actionFilter]);
 
   useEffect(() => {
     void loadAudit();
@@ -42,9 +44,28 @@ export default function AuditPage() {
     <div className="space-y-6">
       <PageHeader
         title="Activity Log"
-        description="Immutable record of administrator authentication and workspace configuration events."
+        description="Recorded administrator authentication and workspace configuration events."
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <label htmlFor="audit-action-filter" className="sr-only">
+              Filter by action
+            </label>
+            <select
+              id="audit-action-filter"
+              value={actionFilter}
+              onChange={(e) => {
+                setPage(1);
+                setActionFilter(e.target.value);
+              }}
+              className="h-9 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-primary)]"
+            >
+              <option value="">All actions</option>
+              {AUDIT_ACTIONS.map((action) => (
+                <option key={action} value={action}>
+                  {formatActionLabel(action)}
+                </option>
+              ))}
+            </select>
             <label htmlFor="audit-status-filter" className="sr-only">
               Filter by status
             </label>
@@ -134,7 +155,7 @@ export default function AuditPage() {
           <div className="flex flex-col gap-3 border-t border-[var(--border-subtle)] px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-xs text-[var(--text-muted)]">
               Page {data.pagination.page} of {data.pagination.totalPages} ({data.pagination.total}{' '}
-              total events)
+              total {data.pagination.total === 1 ? 'event' : 'events'})
             </p>
             <div className="flex items-center gap-2">
               <Button

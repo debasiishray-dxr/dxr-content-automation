@@ -1,8 +1,8 @@
 'use client';
 
 import { UpdateBrandProfileSchema } from '@dxr/shared';
-import { Loader2, Save } from 'lucide-react';
-import { useEffect, useState, type FormEvent } from 'react';
+import { Loader2, RefreshCw, Save } from 'lucide-react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { PageHeader } from '@/components/page-header';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -36,45 +36,49 @@ export default function BrandPage() {
   });
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
-  useEffect(() => {
-    let active = true;
-    api
-      .getBrand()
-      .then((profile) => {
-        if (!active) return;
-        setForm({
-          brandName: profile.brandName,
-          tagline: profile.tagline ?? '',
-          description: profile.description ?? '',
-          primaryWebsiteUrl: profile.primaryWebsiteUrl ?? '',
-          defaultTone: profile.defaultTone ?? '',
-          primaryLanguage: profile.primaryLanguage,
-          timezone: profile.timezone,
-          contentGuidelines: profile.contentGuidelines ?? '',
-          primaryColor: profile.brandColors?.primary ?? '#0F766E',
-        });
-        setUpdatedAt(profile.updatedAt);
-      })
-      .catch((err) => {
-        if (!active) return;
-        setError(err instanceof ApiError ? err.message : 'Unable to load brand profile.');
-      })
-      .finally(() => {
-        if (active) setLoading(false);
+  const loadBrand = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
+    try {
+      const profile = await api.getBrand();
+      setForm({
+        brandName: profile.brandName,
+        tagline: profile.tagline ?? '',
+        description: profile.description ?? '',
+        primaryWebsiteUrl: profile.primaryWebsiteUrl ?? '',
+        defaultTone: profile.defaultTone ?? '',
+        primaryLanguage: profile.primaryLanguage,
+        timezone: profile.timezone,
+        contentGuidelines: profile.contentGuidelines ?? '',
+        primaryColor: profile.brandColors?.primary ?? '',
       });
-    return () => {
-      active = false;
-    };
+      setUpdatedAt(profile.updatedAt);
+    } catch (err) {
+      setLoadError(err instanceof ApiError ? err.message : 'Unable to load brand profile.');
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    void loadBrand();
+  }, [loadBrand]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
     setSuccess(null);
+
+    const trimmedColor = form.primaryColor.trim();
+    if (trimmedColor && !/^#[0-9a-fA-F]{6}$/.test(trimmedColor)) {
+      setError('Primary accent color must be a 6-digit hex code (e.g. #0F766E), or left blank.');
+      return;
+    }
 
     const payload = {
       brandName: form.brandName,
@@ -85,9 +89,7 @@ export default function BrandPage() {
       primaryLanguage: form.primaryLanguage,
       timezone: form.timezone,
       contentGuidelines: form.contentGuidelines,
-      brandColors: /^#[0-9a-fA-F]{6}$/.test(form.primaryColor.trim())
-        ? { primary: form.primaryColor.trim() }
-        : null,
+      brandColors: trimmedColor ? { primary: trimmedColor.toUpperCase() } : null,
     };
 
     const parsed = UpdateBrandProfileSchema.safeParse(payload);
@@ -100,6 +102,10 @@ export default function BrandPage() {
     try {
       const updated = await api.updateBrand(parsed.data);
       setUpdatedAt(updated.updatedAt);
+      setForm((f) => ({
+        ...f,
+        primaryColor: updated.brandColors?.primary ?? '',
+      }));
       setSuccess('Brand profile saved and logged to the activity audit trail.');
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Failed to save brand profile.');
@@ -125,186 +131,203 @@ export default function BrandPage() {
       {error && <Alert tone="danger">{error}</Alert>}
       {success && <Alert tone="success">{success}</Alert>}
 
-      <form onSubmit={handleSubmit} className="surface-card space-y-6 rounded-2xl p-5 sm:p-7">
-        {loading ? (
-          <p className="text-sm text-[var(--text-muted)]">Loading brand profile…</p>
-        ) : (
-          <>
-            <div className="grid gap-5 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="brand-name"
-                  className="block text-sm font-medium text-[var(--text-primary)]"
-                >
-                  Brand Name
-                </label>
-                <Input
-                  id="brand-name"
-                  value={form.brandName}
-                  onChange={(e) => setForm((f) => ({ ...f, brandName: e.target.value }))}
-                  required
-                  maxLength={120}
-                />
+      {loadError ? (
+        <div className="surface-card space-y-4 rounded-2xl p-6">
+          <Alert tone="danger">{loadError}</Alert>
+          <Button variant="secondary" size="sm" onClick={() => void loadBrand()}>
+            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+            Retry loading brand profile
+          </Button>
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit} className="surface-card space-y-6 rounded-2xl p-5 sm:p-7">
+          {loading ? (
+            <p className="text-sm text-[var(--text-muted)]">Loading brand profile…</p>
+          ) : (
+            <>
+              <div className="grid gap-5 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="brand-name"
+                    className="block text-sm font-medium text-[var(--text-primary)]"
+                  >
+                    Brand Name
+                  </label>
+                  <Input
+                    id="brand-name"
+                    value={form.brandName}
+                    onChange={(e) => setForm((f) => ({ ...f, brandName: e.target.value }))}
+                    required
+                    maxLength={120}
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="brand-url"
+                    className="block text-sm font-medium text-[var(--text-primary)]"
+                  >
+                    Primary Website URL
+                  </label>
+                  <Input
+                    id="brand-url"
+                    type="url"
+                    placeholder="https://example.com"
+                    value={form.primaryWebsiteUrl}
+                    onChange={(e) => setForm((f) => ({ ...f, primaryWebsiteUrl: e.target.value }))}
+                  />
+                </div>
               </div>
 
               <div className="space-y-1.5">
                 <label
-                  htmlFor="brand-url"
+                  htmlFor="brand-tagline"
                   className="block text-sm font-medium text-[var(--text-primary)]"
                 >
-                  Primary Website URL
+                  Tagline
                 </label>
                 <Input
-                  id="brand-url"
-                  type="url"
-                  placeholder="https://example.com"
-                  value={form.primaryWebsiteUrl}
-                  onChange={(e) => setForm((f) => ({ ...f, primaryWebsiteUrl: e.target.value }))}
-                />
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <label
-                htmlFor="brand-tagline"
-                className="block text-sm font-medium text-[var(--text-primary)]"
-              >
-                Tagline
-              </label>
-              <Input
-                id="brand-tagline"
-                value={form.tagline}
-                onChange={(e) => setForm((f) => ({ ...f, tagline: e.target.value }))}
-                maxLength={200}
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label
-                htmlFor="brand-description"
-                className="block text-sm font-medium text-[var(--text-primary)]"
-              >
-                Brand Description
-              </label>
-              <Textarea
-                id="brand-description"
-                value={form.description}
-                onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-                maxLength={2000}
-              />
-            </div>
-
-            <div className="grid gap-5 sm:grid-cols-3">
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="brand-tone"
-                  className="block text-sm font-medium text-[var(--text-primary)]"
-                >
-                  Default Tone
-                </label>
-                <Input
-                  id="brand-tone"
-                  value={form.defaultTone}
-                  onChange={(e) => setForm((f) => ({ ...f, defaultTone: e.target.value }))}
-                  maxLength={120}
+                  id="brand-tagline"
+                  value={form.tagline}
+                  onChange={(e) => setForm((f) => ({ ...f, tagline: e.target.value }))}
+                  maxLength={200}
                 />
               </div>
 
               <div className="space-y-1.5">
                 <label
-                  htmlFor="brand-language"
+                  htmlFor="brand-description"
                   className="block text-sm font-medium text-[var(--text-primary)]"
                 >
-                  Primary Language
+                  Brand Description
                 </label>
-                <Input
-                  id="brand-language"
-                  value={form.primaryLanguage}
-                  onChange={(e) => setForm((f) => ({ ...f, primaryLanguage: e.target.value }))}
-                  required
-                  maxLength={20}
+                <Textarea
+                  id="brand-description"
+                  value={form.description}
+                  onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
+                  maxLength={2000}
                 />
+              </div>
+
+              <div className="grid gap-5 sm:grid-cols-3">
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="brand-tone"
+                    className="block text-sm font-medium text-[var(--text-primary)]"
+                  >
+                    Default Tone
+                  </label>
+                  <Input
+                    id="brand-tone"
+                    value={form.defaultTone}
+                    onChange={(e) => setForm((f) => ({ ...f, defaultTone: e.target.value }))}
+                    maxLength={120}
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="brand-language"
+                    className="block text-sm font-medium text-[var(--text-primary)]"
+                  >
+                    Primary Language
+                  </label>
+                  <Input
+                    id="brand-language"
+                    value={form.primaryLanguage}
+                    onChange={(e) => setForm((f) => ({ ...f, primaryLanguage: e.target.value }))}
+                    required
+                    maxLength={20}
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="brand-timezone"
+                    className="block text-sm font-medium text-[var(--text-primary)]"
+                  >
+                    Timezone (IANA)
+                  </label>
+                  <Input
+                    id="brand-timezone"
+                    value={form.timezone}
+                    onChange={(e) => setForm((f) => ({ ...f, timezone: e.target.value }))}
+                    placeholder="UTC"
+                    required
+                    maxLength={64}
+                  />
+                </div>
               </div>
 
               <div className="space-y-1.5">
                 <label
-                  htmlFor="brand-timezone"
+                  htmlFor="brand-color"
                   className="block text-sm font-medium text-[var(--text-primary)]"
                 >
-                  Timezone
+                  Primary Accent Color (Hex, optional)
                 </label>
-                <Input
-                  id="brand-timezone"
-                  value={form.timezone}
-                  onChange={(e) => setForm((f) => ({ ...f, timezone: e.target.value }))}
-                  placeholder="UTC"
-                  required
-                  maxLength={64}
+                <div className="flex items-center gap-3">
+                  <input
+                    type="color"
+                    aria-label="Pick primary accent color"
+                    value={
+                      /^#[0-9a-fA-F]{6}$/.test(form.primaryColor.trim())
+                        ? form.primaryColor.trim()
+                        : '#0F766E'
+                    }
+                    onChange={(e) => setForm((f) => ({ ...f, primaryColor: e.target.value }))}
+                    className="h-10 w-12 cursor-pointer rounded-lg border border-[var(--border-subtle)] bg-transparent p-1"
+                  />
+                  <Input
+                    id="brand-color"
+                    value={form.primaryColor}
+                    onChange={(e) => setForm((f) => ({ ...f, primaryColor: e.target.value }))}
+                    placeholder="#0F766E"
+                    className="max-w-[160px] font-mono"
+                    maxLength={7}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="brand-guidelines"
+                  className="block text-sm font-medium text-[var(--text-primary)]"
+                >
+                  Content Guidelines
+                </label>
+                <Textarea
+                  id="brand-guidelines"
+                  placeholder="Topics to emphasize, phrases to avoid, formatting preferences…"
+                  value={form.contentGuidelines}
+                  onChange={(e) => setForm((f) => ({ ...f, contentGuidelines: e.target.value }))}
+                  maxLength={4000}
                 />
               </div>
-            </div>
 
-            <div className="space-y-1.5">
-              <label
-                htmlFor="brand-color"
-                className="block text-sm font-medium text-[var(--text-primary)]"
-              >
-                Primary Accent Color (Hex)
-              </label>
-              <div className="flex items-center gap-3">
-                <input
-                  type="color"
-                  aria-label="Pick primary accent color"
-                  value={
-                    /^#[0-9a-fA-F]{6}$/.test(form.primaryColor) ? form.primaryColor : '#0F766E'
-                  }
-                  onChange={(e) => setForm((f) => ({ ...f, primaryColor: e.target.value }))}
-                  className="h-10 w-12 cursor-pointer rounded-lg border border-[var(--border-subtle)] bg-transparent p-1"
-                />
-                <Input
-                  id="brand-color"
-                  value={form.primaryColor}
-                  onChange={(e) => setForm((f) => ({ ...f, primaryColor: e.target.value }))}
-                  className="max-w-[160px] font-mono"
-                  maxLength={7}
-                />
+              <div className="flex flex-col gap-3 border-t border-[var(--border-subtle)] pt-5 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-h-[20px] text-sm">
+                  {error && <span className="text-[var(--danger)]">{error}</span>}
+                  {!error && success && <span className="text-[var(--success)]">{success}</span>}
+                </div>
+                <Button type="submit" disabled={saving}>
+                  {saving ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                      Saving…
+                    </>
+                  ) : (
+                    <>
+                      <Save className="h-4 w-4" aria-hidden="true" />
+                      Save brand profile
+                    </>
+                  )}
+                </Button>
               </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <label
-                htmlFor="brand-guidelines"
-                className="block text-sm font-medium text-[var(--text-primary)]"
-              >
-                Content Guidelines
-              </label>
-              <Textarea
-                id="brand-guidelines"
-                placeholder="Topics to emphasize, phrases to avoid, formatting preferences…"
-                value={form.contentGuidelines}
-                onChange={(e) => setForm((f) => ({ ...f, contentGuidelines: e.target.value }))}
-                maxLength={4000}
-              />
-            </div>
-
-            <div className="flex justify-end border-t border-[var(--border-subtle)] pt-5">
-              <Button type="submit" disabled={saving}>
-                {saving ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                    Saving…
-                  </>
-                ) : (
-                  <>
-                    <Save className="h-4 w-4" aria-hidden="true" />
-                    Save brand profile
-                  </>
-                )}
-              </Button>
-            </div>
-          </>
-        )}
-      </form>
+            </>
+          )}
+        </form>
+      )}
     </div>
   );
 }

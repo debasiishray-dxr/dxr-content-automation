@@ -12,16 +12,31 @@ import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { formatDateTime } from '@/lib/utils';
 
+type HealthState = 'loading' | 'ready' | 'error';
+
 export default function SettingsPage() {
   const { auth, logout } = useAuth();
   const router = useRouter();
   const [health, setHealth] = useState<HealthResponse | null>(null);
+  const [healthState, setHealthState] = useState<HealthState>('loading');
 
   useEffect(() => {
+    let active = true;
     api
       .health()
-      .then(setHealth)
-      .catch(() => setHealth(null));
+      .then((res) => {
+        if (!active) return;
+        setHealth(res);
+        setHealthState('ready');
+      })
+      .catch(() => {
+        if (!active) return;
+        setHealth(null);
+        setHealthState('error');
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   async function handleSignOut() {
@@ -85,7 +100,13 @@ export default function SettingsPage() {
           <div>
             <dt className="text-xs text-[var(--text-muted)]">API & Database</dt>
             <dd className="mt-1 font-medium text-[var(--text-primary)]">
-              {health ? `${health.status.toUpperCase()} · DB ${health.database}` : 'Checking…'}
+              {healthState === 'loading'
+                ? 'Checking…'
+                : healthState === 'error'
+                  ? 'Unavailable (API unreachable or degraded)'
+                  : health
+                    ? `${health.status.toUpperCase()} · DB ${health.database}`
+                    : 'Unavailable'}
             </dd>
           </div>
         </dl>
@@ -116,14 +137,14 @@ export default function SettingsPage() {
         <div className="flex items-center gap-2">
           <ShieldCheck className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
           <h2 className="text-base font-semibold text-[var(--text-primary)]">
-            Security Posture (Phase 1)
+            Security Posture (Phase 1.1)
           </h2>
         </div>
         <ul className="grid gap-2 text-sm text-[var(--text-secondary)] sm:grid-cols-2">
           <li>• Single-administrator access (no public signup)</li>
           <li>• Argon2id password hashing (64 MiB, 3 iterations)</li>
           <li>• SHA-256 hashed session tokens in PostgreSQL</li>
-          <li>• HttpOnly + SameSite cookie protection</li>
+          <li>• HttpOnly + SameSite cookie & Origin CSRF check</li>
           <li>• Rate limiting on login endpoint</li>
           <li>• AES-256-GCM token vault ready for Phase 2</li>
         </ul>
