@@ -48,6 +48,19 @@ export class GlobalExceptionFilter implements ExceptionFilter {
         if (Array.isArray(body.details)) {
           details = body.details as Array<{ field: string; message: string }>;
         }
+        if (body.duplicateAsset && typeof body.duplicateAsset === 'object') {
+          const payloadWithDup = {
+            statusCode,
+            error,
+            message,
+            ...(details ? { details } : {}),
+            duplicateAsset: body.duplicateAsset,
+            timestamp: new Date().toISOString(),
+            path: safePath,
+          };
+          response.status(statusCode).json(payloadWithDup);
+          return;
+        }
       }
     } else if (exception instanceof Error) {
       const httpLike = exception as HttpErrorLike;

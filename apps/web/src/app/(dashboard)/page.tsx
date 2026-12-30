@@ -5,6 +5,7 @@ import type {
   AuditListResponse,
   BrandProfileDto,
   HealthResponse,
+  MediaListResponse,
 } from '@dxr/shared';
 import {
   ArrowRight,
@@ -29,7 +30,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
-import { formatActionLabel, formatDateTime } from '@/lib/utils';
+import { formatActionLabel, formatBytes, formatDateTime } from '@/lib/utils';
 
 export default function OverviewPage() {
   const { auth } = useAuth();
@@ -37,6 +38,7 @@ export default function OverviewPage() {
   const [accounts, setAccounts] = useState<AccountsListResponse | null>(null);
   const [brand, setBrand] = useState<BrandProfileDto | null>(null);
   const [audit, setAudit] = useState<AuditListResponse | null>(null);
+  const [media, setMedia] = useState<MediaListResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -44,16 +46,18 @@ export default function OverviewPage() {
     setLoading(true);
     setError(null);
     try {
-      const [healthRes, accountsRes, brandRes, auditRes] = await Promise.all([
+      const [healthRes, accountsRes, brandRes, auditRes, mediaRes] = await Promise.all([
         api.health(),
         api.getAccounts(),
         api.getBrand(),
         api.getAudit({ page: 1, limit: 5 }),
+        api.listMedia({ page: 1, limit: 1 }),
       ]);
       setHealth(healthRes);
       setAccounts(accountsRes);
       setBrand(brandRes);
       setAudit(auditRes);
+      setMedia(mediaRes);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Failed to load workspace overview.');
     } finally {
@@ -178,12 +182,16 @@ export default function OverviewPage() {
           </div>
           <div className="mt-3 flex items-baseline gap-2">
             <span className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
-              0
+              {loading ? '—' : (media?.summary.totalCount ?? 0)}
             </span>
-            <span className="text-xs text-[var(--text-muted)]">assets</span>
+            <span className="text-xs text-[var(--text-muted)]">
+              {media?.summary.totalCount === 1 ? 'asset' : 'assets'}
+            </span>
           </div>
           <p className="mt-2 text-xs text-[var(--text-muted)]">
-            Upload & storage engine not enabled yet
+            {loading
+              ? 'Loading storage usage…'
+              : `${formatBytes(media?.summary.totalBytes ?? 0)} stored locally`}
           </p>
         </div>
 
@@ -226,7 +234,7 @@ export default function OverviewPage() {
             {
               href: '/media',
               title: 'Media Library',
-              desc: 'Browse asset layout & upload UI',
+              desc: 'Upload, preview & manage assets',
               icon: Images,
             },
             {

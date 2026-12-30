@@ -25,6 +25,8 @@ export const EnvSchema = z
     LOGIN_THROTTLE_LIMIT: z.coerce.number().int().min(1).max(100).default(5),
     TOKEN_ENCRYPTION_KEY: z.string().trim().optional(),
     TOKEN_ENCRYPTION_KEY_VERSION: z.string().trim().min(1).max(32).default('v1'),
+    MEDIA_STORAGE_DRIVER: z.enum(['local']).default('local'),
+    MEDIA_STORAGE_DIR: z.string().trim().min(1).default('./var/media-storage'),
     ENABLE_SWAGGER: BooleanStringSchema.optional(),
   })
   .superRefine((env, ctx) => {

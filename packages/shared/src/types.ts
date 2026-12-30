@@ -102,3 +102,47 @@ export interface ApiErrorResponse {
   timestamp: string;
   path: string;
 }
+
+export interface MediaMetadataDto {
+  width: number | null;
+  height: number | null;
+  durationSeconds: number | null;
+  detectedFormat: string | null;
+}
+
+export interface MediaAssetDto {
+  id: string;
+  originalFilename: string;
+  mimeType: string;
+  category: 'IMAGE' | 'VIDEO' | 'AUDIO';
+  fileSize: number;
+  sha256Hash: string;
+  processingStatus: 'READY' | 'PENDING' | 'PROCESSING' | 'FAILED';
+  previewUrl: string;
+  metadata: MediaMetadataDto | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface MediaSummaryDto {
+  totalCount: number;
+  imageCount: number;
+  videoCount: number;
+  audioCount: number;
+  totalBytes: number;
+}
+
+export interface MediaListResponse {
+  items: MediaAssetDto[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+  summary: MediaSummaryDto;
+}
+
+export interface MediaDuplicateErrorResponse extends ApiErrorResponse {
+  duplicateAsset?: MediaAssetDto;
+}
