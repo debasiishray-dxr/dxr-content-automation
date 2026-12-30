@@ -23,7 +23,7 @@
     "prisma:validate": "pnpm --filter @dxr/api prisma:validate",
     "prisma:migrate:deploy": "pnpm --filter @dxr/api prisma:migrate:deploy",
     "prisma:migrate:dev": "pnpm --filter @dxr/api prisma:migrate:dev",
-    "db:seed": "pnpm --filter @dxr/api db:seed",
+    "db:seed": "pnpm --filter @dxr/shared build && pnpm --filter @dxr/api db:seed",
     "db:up": "docker compose -f infra/docker/docker-compose.yml up -d postgres",
     "db:down": "docker compose -f infra/docker/docker-compose.yml down"
   },
