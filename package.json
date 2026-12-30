@@ -1,0 +1,39 @@
+{
+  "name": "dxr-socialflow-ai",
+  "private": true,
+  "version": "0.1.0",
+  "description": "DXR SocialFlow AI — Private single-administrator social-media content management and automation platform.",
+  "packageManager": "pnpm@12.21.0",
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=10.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @dxr/shared build && pnpm --parallel --filter @dxr/api --filter @dxr/web dev",
+    "dev:api": "pnpm --filter @dxr/shared build && pnpm --filter @dxr/api dev",
+    "dev:web": "pnpm --filter @dxr/shared build && pnpm --filter @dxr/web dev",
+    "build": "pnpm --filter @dxr/shared build && pnpm --filter @dxr/api build && pnpm --filter @dxr/web build",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "pnpm --filter @dxr/shared build && pnpm -r typecheck",
+    "test": "pnpm --filter @dxr/shared build && pnpm -r test",
+    "test:integration": "pnpm --filter @dxr/shared build && pnpm --filter @dxr/api test:integration",
+    "prisma:generate": "pnpm --filter @dxr/api prisma:generate",
+    "prisma:validate": "pnpm --filter @dxr/api prisma:validate",
+    "prisma:migrate:deploy": "pnpm --filter @dxr/api prisma:migrate:deploy",
+    "prisma:migrate:dev": "pnpm --filter @dxr/api prisma:migrate:dev",
+    "db:seed": "pnpm --filter @dxr/api db:seed",
+    "db:up": "docker compose -f infra/docker/docker-compose.yml up -d postgres",
+    "db:down": "docker compose -f infra/docker/docker-compose.yml down"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "eslint": "9.39.5",
+    "eslint-config-prettier": "10.1.8",
+    "globals": "16.5.0",
+    "prettier": "3.10.3",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.48.0"
+  }
+}

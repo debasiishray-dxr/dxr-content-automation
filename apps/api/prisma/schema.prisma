@@ -1,0 +1,139 @@
+// DXR SocialFlow AI — Phase 1 Database Schema (Prisma 7)
+// Datasource URL is configured via apps/api/prisma.config.ts.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Platform {
+  INSTAGRAM
+  FACEBOOK
+  YOUTUBE
+  WHATSAPP_CHANNEL
+}
+
+enum ConnectionStatus {
+  NOT_CONNECTED
+  CONNECTED
+  EXPIRED
+  ERROR
+  DISCONNECTED
+}
+
+enum AuditStatus {
+  SUCCESS
+  FAILURE
+}
+
+model User {
+  id           String    @id @default(uuid()) @db.Uuid
+  email        String    @unique @db.VarChar(254)
+  displayName  String    @map("display_name") @db.VarChar(120)
+  passwordHash String    @map("password_hash") @db.Text
+  isActive     Boolean   @default(true) @map("is_active")
+  lastLoginAt  DateTime? @map("last_login_at") @db.Timestamptz(3)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  sessions               Session[]
+  connectedSocialAccount SocialConnection[] @relation("SocialConnectionActor")
+  updatedBrandProfiles   BrandProfile[]     @relation("BrandProfileUpdater")
+  auditLogs              AuditLog[]         @relation("AuditActor")
+
+  @@map("users")
+}
+
+model Session {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash") @db.Char(64)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+  ipAddress String?   @map("ip_address") @db.VarChar(64)
+  userAgent String?   @map("user_agent") @db.VarChar(512)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model SocialConnection {
+  id                    String           @id @default(uuid()) @db.Uuid
+  // Unique constraint enforces exactly one authorized account per supported platform.
+  platform              Platform         @unique
+  status                ConnectionStatus @default(NOT_CONNECTED)
+  externalAccountId     String?          @map("external_account_id") @db.VarChar(191)
+  externalHandle        String?          @map("external_handle") @db.VarChar(191)
+  externalAccountName   String?          @map("external_account_name") @db.VarChar(191)
+  // Self-contained versioned AES-256-GCM envelope: "<keyVersion>:<ivB64>:<authTagB64>:<ciphertextB64>"
+  // Each token is encrypted independently with a unique 96-bit random IV.
+  encryptedAccessToken  String?          @map("encrypted_access_token") @db.Text
+  encryptedRefreshToken String?          @map("encrypted_refresh_token") @db.Text
+  tokenKeyVersion       String?          @map("token_key_version") @db.VarChar(32)
+  tokenExpiresAt        DateTime?        @map("token_expires_at") @db.Timestamptz(3)
+  scopes                String[]         @default([])
+  lastSyncedAt          DateTime?        @map("last_synced_at") @db.Timestamptz(3)
+  lastError             String?          @map("last_error") @db.VarChar(500)
+  connectedByUserId     String?          @map("connected_by_user_id") @db.Uuid
+  createdAt             DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  connectedBy User? @relation("SocialConnectionActor", fields: [connectedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@index([connectedByUserId])
+  @@map("social_connections")
+}
+
+model BrandProfile {
+  id                String   @id @default(uuid()) @db.Uuid
+  // Singleton key enforces one brand profile for this single-administrator product.
+  singletonKey      String   @unique @default("default") @map("singleton_key") @db.VarChar(32)
+  brandName         String   @map("brand_name") @db.VarChar(120)
+  tagline           String?  @db.VarChar(200)
+  description       String?  @db.Text
+  primaryWebsiteUrl String?  @map("primary_website_url") @db.VarChar(500)
+  defaultTone       String?  @map("default_tone") @db.VarChar(120)
+  primaryLanguage   String   @default("en") @map("primary_language") @db.VarChar(20)
+  timezone          String   @default("UTC") @db.VarChar(64)
+  contentGuidelines String?  @map("content_guidelines") @db.Text
+  brandColors       Json?    @map("brand_colors")
+  updatedByUserId   String?  @map("updated_by_user_id") @db.Uuid
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  updatedBy User? @relation("BrandProfileUpdater", fields: [updatedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([updatedByUserId])
+  @@map("brand_profiles")
+}
+
+model AuditLog {
+  id          String      @id @default(uuid()) @db.Uuid
+  actorUserId String?     @map("actor_user_id") @db.Uuid
+  action      String      @db.VarChar(80)
+  entityType  String      @map("entity_type") @db.VarChar(64)
+  entityId    String?     @map("entity_id") @db.VarChar(128)
+  status      AuditStatus @default(SUCCESS)
+  metadata    Json?
+  ipAddress   String?     @map("ip_address") @db.VarChar(64)
+  userAgent   String?     @map("user_agent") @db.VarChar(512)
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  actor User? @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt(sort: Desc)])
+  @@index([action])
+  @@index([status])
+  @@index([actorUserId])
+  @@map("audit_logs")
+}
