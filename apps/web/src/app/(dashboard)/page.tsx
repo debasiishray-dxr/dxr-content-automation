@@ -32,6 +32,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
+import { draftHref } from '@/lib/demo-mode';
 import { formatActionLabel, formatBytes, formatDateTime } from '@/lib/utils';
 
 export default function OverviewPage() {
@@ -334,7 +335,7 @@ export default function OverviewPage() {
                 {content.items.map((item) => (
                   <Link
                     key={item.id}
-                    href={`/drafts/${item.id}`}
+                    href={draftHref(item.id)}
                     className="flex items-center justify-between gap-3 py-3 transition-colors hover:text-[var(--accent)]"
                   >
                     <div className="min-w-0 space-y-0.5">

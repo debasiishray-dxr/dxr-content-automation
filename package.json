@@ -13,6 +13,7 @@
     "dev:api": "pnpm --filter @dxr/shared build && pnpm --filter @dxr/api dev",
     "dev:web": "pnpm --filter @dxr/shared build && pnpm --filter @dxr/web dev",
     "build": "pnpm --filter @dxr/shared build && pnpm --filter @dxr/api build && pnpm --filter @dxr/web build",
+    "build:demo": "pnpm --filter @dxr/shared build && pnpm --filter @dxr/web build:demo",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

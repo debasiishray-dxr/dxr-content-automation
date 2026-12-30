@@ -10,6 +10,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/field';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
+import { createDemoAuthSession } from '@/lib/demo-data';
+import { IS_DEMO_MODE } from '@/lib/demo-mode';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -30,6 +32,12 @@ export default function LoginPage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
+
+    if (IS_DEMO_MODE) {
+      setAuth(createDemoAuthSession());
+      router.replace('/');
+      return;
+    }
 
     const parsed = LoginSchema.safeParse({ email, password });
     if (!parsed.success) {
@@ -76,13 +84,30 @@ export default function LoginPage() {
           <div className="surface-card rounded-2xl p-6 sm:p-8">
             <div className="mb-6 space-y-2">
               <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
-                Administrator Sign In
+                {IS_DEMO_MODE ? 'Interactive Demo Preview' : 'Administrator Sign In'}
               </h1>
               <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
-                Private, single-administrator access for DXR SocialFlow AI. Public registration is
-                disabled.
+                {IS_DEMO_MODE
+                  ? 'This Cloudflare Pages build runs in isolated browser-only demo mode with sample data. Real authentication and backend actions are disabled.'
+                  : 'Private, single-administrator access for DXR SocialFlow AI. Public registration is disabled.'}
               </p>
             </div>
+
+            {IS_DEMO_MODE && (
+              <div className="mb-5">
+                <Button
+                  type="button"
+                  size="lg"
+                  className="w-full"
+                  onClick={() => {
+                    setAuth(createDemoAuthSession());
+                    router.replace('/');
+                  }}
+                >
+                  Enter Demo Preview
+                </Button>
+              </div>
+            )}
 
             {error && (
               <Alert tone="danger" className="mb-5">

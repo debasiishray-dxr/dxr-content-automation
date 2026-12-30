@@ -19,6 +19,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
+import { IS_DEMO_MODE } from '@/lib/demo-mode';
 import { NAV_GROUPS, NAV_ITEMS, resolveNavItem, type NavItemConfig } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
 import { ThemeToggle } from './theme-toggle';
@@ -41,6 +42,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [health, setHealth] = useState<HealthResponse | 'error' | null>(null);
 
   useEffect(() => {
+    if (IS_DEMO_MODE) return;
     let active = true;
     api
       .health()
@@ -70,16 +72,18 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   const currentNav = resolveNavItem(pathname);
-  const apiStatusLabel =
-    health === null
+  const apiStatusLabel = IS_DEMO_MODE
+    ? 'Demo Preview'
+    : health === null
       ? 'Checking API'
       : health === 'error'
         ? 'API Offline'
         : health.status === 'ok'
           ? 'API Online'
           : 'API Degraded';
-  const apiStatusDot =
-    health === null
+  const apiStatusDot = IS_DEMO_MODE
+    ? 'bg-amber-400'
+    : health === null
       ? 'bg-slate-400'
       : health === 'error'
         ? 'bg-red-500'
@@ -232,6 +236,17 @@ export function AppShell({ children }: { children: ReactNode }) {
             <ThemeToggle compact />
           </div>
         </header>
+
+        {IS_DEMO_MODE && (
+          <div
+            role="status"
+            className="border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-center text-xs font-medium text-amber-200 sm:px-6 lg:px-8"
+          >
+            Interactive Demo Preview — sample data stored only in your browser session. Real
+            authentication, file uploads, account connections, publishing, and AI generation are
+            disabled.
+          </div>
+        )}
 
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
           {children}
