@@ -1,12 +1,13 @@
-import { AlertCircle, CheckCircle2, Info } from 'lucide-react';
+import { AlertCircle, AlertTriangle, CheckCircle2, Info } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
-type AlertTone = 'info' | 'success' | 'danger';
+type AlertTone = 'info' | 'success' | 'warning' | 'danger';
 
 const STYLES: Record<AlertTone, string> = {
   info: 'border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-secondary)]',
   success: 'border-emerald-500/25 bg-[var(--success-soft)] text-[var(--success)]',
+  warning: 'border-amber-500/30 bg-[var(--warning-soft)] text-[var(--warning)]',
   danger: 'border-red-500/25 bg-[var(--danger-soft)] text-[var(--danger)]',
 };
 
@@ -19,7 +20,14 @@ export function Alert({
   children: ReactNode;
   className?: string;
 }) {
-  const Icon = tone === 'success' ? CheckCircle2 : tone === 'danger' ? AlertCircle : Info;
+  const Icon =
+    tone === 'success'
+      ? CheckCircle2
+      : tone === 'warning'
+        ? AlertTriangle
+        : tone === 'danger'
+          ? AlertCircle
+          : Info;
   return (
     <div
       role={tone === 'danger' ? 'alert' : 'status'}

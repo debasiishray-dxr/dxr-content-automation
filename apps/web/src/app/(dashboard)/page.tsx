@@ -4,6 +4,7 @@ import type {
   AccountsListResponse,
   AuditListResponse,
   BrandProfileDto,
+  ContentListResponse,
   HealthResponse,
   MediaListResponse,
 } from '@dxr/shared';
@@ -22,6 +23,7 @@ import {
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { PlatformCard } from '@/components/platform-card';
+import { PlatformIcon } from '@/components/platform-icon';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -39,6 +41,7 @@ export default function OverviewPage() {
   const [brand, setBrand] = useState<BrandProfileDto | null>(null);
   const [audit, setAudit] = useState<AuditListResponse | null>(null);
   const [media, setMedia] = useState<MediaListResponse | null>(null);
+  const [content, setContent] = useState<ContentListResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -46,18 +49,20 @@ export default function OverviewPage() {
     setLoading(true);
     setError(null);
     try {
-      const [healthRes, accountsRes, brandRes, auditRes, mediaRes] = await Promise.all([
+      const [healthRes, accountsRes, brandRes, auditRes, mediaRes, contentRes] = await Promise.all([
         api.health(),
         api.getAccounts(),
         api.getBrand(),
         api.getAudit({ page: 1, limit: 5 }),
         api.listMedia({ page: 1, limit: 1 }),
+        api.listContent({ page: 1, limit: 4, sortBy: 'updatedAt', sortDir: 'desc' }),
       ]);
       setHealth(healthRes);
       setAccounts(accountsRes);
       setBrand(brandRes);
       setAudit(auditRes);
       setMedia(mediaRes);
+      setContent(contentRes);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Failed to load workspace overview.');
     } finally {
@@ -80,7 +85,7 @@ export default function OverviewPage() {
       >
         <div className="space-y-1.5 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge tone="accent">Phase 2 · Dashboard UI</Badge>
+            <Badge tone="accent">Phase 4 · Content Studio</Badge>
             {brand?.primaryLanguage && (
               <span className="text-xs font-mono text-[var(--text-muted)]">
                 {brand.primaryLanguage.toUpperCase()} · {brand.timezone}
@@ -164,12 +169,14 @@ export default function OverviewPage() {
           </div>
           <div className="mt-3 flex items-baseline gap-2">
             <span className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
-              0
+              {loading ? '—' : (content?.summary.totalCount ?? 0)}
             </span>
             <span className="text-xs text-[var(--text-muted)]">saved</span>
           </div>
           <p className="mt-2 text-xs text-[var(--text-muted)]">
-            Draft storage backend planned in later phase
+            {loading
+              ? 'Loading drafts…'
+              : `${content?.summary.readyCount ?? 0} ready · ${content?.summary.inReviewCount ?? 0} in review`}
           </p>
         </div>
 
@@ -228,7 +235,7 @@ export default function OverviewPage() {
             {
               href: '/drafts',
               title: 'Content Drafts',
-              desc: 'Open draft workspace & preview frames',
+              desc: 'Create drafts, variants, previews & approvals',
               icon: FileText,
             },
             {
@@ -294,27 +301,78 @@ export default function OverviewPage() {
             </Link>
           </CardHeader>
           <CardContent>
-            <EmptyState
-              icon={<FileText className="h-5 w-5" aria-hidden="true" />}
-              title="No content drafts yet"
-              description="Draft persistence, AI content generation, and publishing workflows are not active in Phase 2. Use the Drafts page to inspect the workspace and platform preview templates."
-              actions={
-                <>
+            {loading ? (
+              <div className="space-y-3">
+                <Skeleton className="h-14 w-full" />
+                <Skeleton className="h-14 w-full" />
+                <Skeleton className="h-14 w-full" />
+              </div>
+            ) : !content || content.items.length === 0 ? (
+              <EmptyState
+                icon={<FileText className="h-5 w-5" aria-hidden="true" />}
+                title="No content drafts yet"
+                description="Create your first draft in the Content Creation Studio with multi-platform variants, Phase 3 media, live previews, and revision approvals."
+                actions={
+                  <>
+                    <Link
+                      href="/drafts/new"
+                      className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-[var(--accent)] px-3.5 text-xs font-medium text-[var(--accent-fg)] hover:opacity-90"
+                    >
+                      New Content Draft
+                    </Link>
+                    <Link
+                      href="/media"
+                      className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+                    >
+                      Open Media Library
+                    </Link>
+                  </>
+                }
+              />
+            ) : (
+              <div className="divide-y divide-[var(--border-subtle)]">
+                {content.items.map((item) => (
                   <Link
-                    href="/drafts"
-                    className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-[var(--accent)] px-3.5 text-xs font-medium text-[var(--accent-fg)] hover:opacity-90"
+                    key={item.id}
+                    href={`/drafts/${item.id}`}
+                    className="flex items-center justify-between gap-3 py-3 transition-colors hover:text-[var(--accent)]"
                   >
-                    Explore Content Drafts
+                    <div className="min-w-0 space-y-0.5">
+                      <p className="truncate text-sm font-medium text-[var(--text-primary)]">
+                        {item.title}
+                      </p>
+                      <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
+                        <span>v{item.currentRevision}</span>
+                        <span>·</span>
+                        <span>{formatDateTime(item.updatedAt)}</span>
+                        {item.platforms.map((p) => (
+                          <PlatformIcon key={p} platform={p} className="h-3.5 w-3.5 rounded" />
+                        ))}
+                      </div>
+                    </div>
+                    <Badge
+                      tone={
+                        item.status === 'READY'
+                          ? 'success'
+                          : item.status === 'IN_REVIEW'
+                            ? 'warning'
+                            : item.status === 'IDEA'
+                              ? 'accent'
+                              : 'neutral'
+                      }
+                    >
+                      {item.status === 'IN_REVIEW'
+                        ? 'In Review'
+                        : item.status === 'READY'
+                          ? 'Ready'
+                          : item.status === 'IDEA'
+                            ? 'Idea'
+                            : 'Draft'}
+                    </Badge>
                   </Link>
-                  <Link
-                    href="/media"
-                    className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
-                  >
-                    Open Media Library
-                  </Link>
-                </>
-              }
-            />
+                ))}
+              </div>
+            )}
           </CardContent>
         </Card>
 

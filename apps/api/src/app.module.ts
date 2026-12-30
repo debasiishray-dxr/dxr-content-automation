@@ -9,6 +9,7 @@ import { BrandModule } from './brand/brand.module';
 import { CommonModule } from './common/common.module';
 import { GlobalExceptionFilter } from './common/global-exception.filter';
 import { validateEnv } from './config/env';
+import { ContentModule } from './content/content.module';
 import { HealthModule } from './health/health.module';
 import { MediaModule } from './media/media.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -36,6 +37,7 @@ import { PrismaModule } from './prisma/prisma.module';
     BrandModule,
     AccountsModule,
     MediaModule,
+    ContentModule,
   ],
   providers: [
     {

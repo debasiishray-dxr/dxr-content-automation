@@ -1,16 +1,33 @@
 import type {
   AccountsListResponse,
   ApiErrorResponse,
+  ApproveVariantInput,
+  AttachMediaInput,
   AuditListResponse,
   AuthMeResponse,
   BrandProfileDto,
+  ContentListResponse,
+  ContentMutationResponse,
+  ContentPostDto,
+  ContentRevisionDto,
+  ContentSortDir,
+  ContentSortField,
+  ContentStatus,
+  ContentVariantDto,
+  ContentVariantHistoryResponse,
+  ContentVariantMutationResponse,
+  CreateContentPostInput,
   HealthResponse,
   LoginInput,
   MediaAssetDto,
   MediaCategory,
   MediaDuplicateErrorResponse,
   MediaListResponse,
+  Platform,
+  RevokeVariantApprovalInput,
   UpdateBrandProfileInput,
+  UpdateContentPostInput,
+  UpsertContentVariantInput,
 } from '@dxr/shared';
 
 export class ApiError extends Error {
@@ -177,4 +194,102 @@ export const api = {
     request<{ deleted: true; id: string }>(`/media/${encodeURIComponent(id)}`, {
       method: 'DELETE',
     }),
+  listContent: (params: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    status?: ContentStatus;
+    platform?: Platform;
+    sortBy?: ContentSortField;
+    sortDir?: ContentSortDir;
+  }) => {
+    const search = new URLSearchParams();
+    if (params.page) search.set('page', String(params.page));
+    if (params.limit) search.set('limit', String(params.limit));
+    if (params.search) search.set('search', params.search);
+    if (params.status) search.set('status', params.status);
+    if (params.platform) search.set('platform', params.platform);
+    if (params.sortBy) search.set('sortBy', params.sortBy);
+    if (params.sortDir) search.set('sortDir', params.sortDir);
+    const qs = search.toString();
+    return request<ContentListResponse>(`/content${qs ? `?${qs}` : ''}`);
+  },
+  getContent: (id: string) => request<ContentPostDto>(`/content/${encodeURIComponent(id)}`),
+  createContent: (body: CreateContentPostInput) =>
+    request<ContentPostDto>('/content', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  updateContent: (id: string, body: UpdateContentPostInput) =>
+    request<ContentMutationResponse>(`/content/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    }),
+  deleteContent: (id: string) =>
+    request<{ deleted: true; id: string }>(`/content/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }),
+  duplicateContent: (id: string) =>
+    request<ContentPostDto>(`/content/${encodeURIComponent(id)}/duplicate`, {
+      method: 'POST',
+    }),
+  upsertVariant: (id: string, platform: Platform, body: UpsertContentVariantInput) =>
+    request<ContentVariantMutationResponse>(
+      `/content/${encodeURIComponent(id)}/variants/${encodeURIComponent(platform)}`,
+      {
+        method: 'PUT',
+        body: JSON.stringify(body),
+      },
+    ),
+  deleteVariant: (id: string, platform: Platform) =>
+    request<ContentPostDto>(
+      `/content/${encodeURIComponent(id)}/variants/${encodeURIComponent(platform)}`,
+      {
+        method: 'DELETE',
+      },
+    ),
+  attachMedia: (id: string, body: AttachMediaInput) =>
+    request<ContentPostDto>(`/content/${encodeURIComponent(id)}/attachments`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  detachMedia: (id: string, attachmentId: string) =>
+    request<ContentPostDto>(
+      `/content/${encodeURIComponent(id)}/attachments/${encodeURIComponent(attachmentId)}`,
+      {
+        method: 'DELETE',
+      },
+    ),
+  getContentRevisions: (id: string) =>
+    request<ContentRevisionDto[]>(`/content/${encodeURIComponent(id)}/revisions`),
+  restoreContentRevision: (id: string, revisionNumber: number) =>
+    request<ContentMutationResponse>(
+      `/content/${encodeURIComponent(id)}/revisions/${revisionNumber}/restore`,
+      { method: 'POST' },
+    ),
+  getVariantHistory: (id: string, platform: Platform) =>
+    request<ContentVariantHistoryResponse>(
+      `/content/${encodeURIComponent(id)}/variants/${encodeURIComponent(platform)}/revisions`,
+    ),
+  restoreVariantRevision: (id: string, platform: Platform, revisionNumber: number) =>
+    request<ContentVariantMutationResponse>(
+      `/content/${encodeURIComponent(id)}/variants/${encodeURIComponent(platform)}/revisions/${revisionNumber}/restore`,
+      { method: 'POST' },
+    ),
+  approveVariant: (id: string, platform: Platform, body: ApproveVariantInput) =>
+    request<ContentVariantDto>(
+      `/content/${encodeURIComponent(id)}/variants/${encodeURIComponent(platform)}/approve`,
+      {
+        method: 'POST',
+        body: JSON.stringify(body),
+      },
+    ),
+  revokeVariantApproval: (id: string, platform: Platform, body: RevokeVariantApprovalInput) =>
+    request<ContentVariantDto>(
+      `/content/${encodeURIComponent(id)}/variants/${encodeURIComponent(platform)}/revoke`,
+      {
+        method: 'POST',
+        body: JSON.stringify(body),
+      },
+    ),
 };

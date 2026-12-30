@@ -45,7 +45,12 @@ model User {
   connectedSocialAccount SocialConnection[] @relation("SocialConnectionActor")
   updatedBrandProfiles   BrandProfile[]     @relation("BrandProfileUpdater")
   auditLogs              AuditLog[]         @relation("AuditActor")
-  mediaAssets            MediaAsset[]       @relation("MediaUploader")
+  mediaAssets            MediaAsset[]             @relation("MediaUploader")
+  contentPosts           ContentPost[]            @relation("ContentCreator")
+  contentRevisions       ContentRevision[]        @relation("ContentRevisionActor")
+  approvedVariants       ContentVariant[]         @relation("VariantApprover")
+  variantRevisions       ContentVariantRevision[] @relation("VariantRevisionActor")
+  variantApprovals       ContentVariantApproval[] @relation("VariantApprovalActor")
 
   @@map("users")
 }
@@ -166,8 +171,9 @@ model MediaAsset {
   createdAt        DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt        DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  uploadedBy User?          @relation("MediaUploader", fields: [uploadedByUserId], references: [id], onDelete: SetNull)
-  metadata   MediaMetadata?
+  uploadedBy         User?                    @relation("MediaUploader", fields: [uploadedByUserId], references: [id], onDelete: SetNull)
+  metadata           MediaMetadata?
+  contentAttachments ContentMediaAttachment[]
 
   @@index([category])
   @@index([createdAt(sort: Desc)])
@@ -191,4 +197,149 @@ model MediaMetadata {
   mediaAsset MediaAsset @relation(fields: [mediaAssetId], references: [id], onDelete: Cascade)
 
   @@map("media_metadata")
+}
+
+enum ContentStatus {
+  IDEA
+  DRAFT
+  IN_REVIEW
+  READY
+}
+
+enum VariantApprovalStatus {
+  UNAPPROVED
+  APPROVED
+  REVOKED
+}
+
+model ContentPost {
+  id              String        @id @default(uuid()) @db.Uuid
+  title           String        @db.VarChar(200)
+  masterCaption   String        @default("") @map("master_caption") @db.Text
+  status          ContentStatus @default(DRAFT)
+  currentRevision Int           @default(1) @map("current_revision")
+  createdByUserId String?       @map("created_by_user_id") @db.Uuid
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  createdBy   User?                    @relation("ContentCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  variants    ContentVariant[]
+  attachments ContentMediaAttachment[]
+  revisions   ContentRevision[]
+
+  @@index([status])
+  @@index([createdAt(sort: Desc)])
+  @@index([updatedAt(sort: Desc)])
+  @@index([createdByUserId])
+  @@map("content_posts")
+}
+
+model ContentVariant {
+  id               String                @id @default(uuid()) @db.Uuid
+  contentPostId    String                @map("content_post_id") @db.Uuid
+  platform         Platform
+  title            String?               @db.VarChar(200)
+  caption          String                @default("") @db.Text
+  currentRevision  Int                   @default(1) @map("current_revision")
+  approvalStatus   VariantApprovalStatus @default(UNAPPROVED) @map("approval_status")
+  approvedRevision Int?                  @map("approved_revision")
+  approvedAt       DateTime?             @map("approved_at") @db.Timestamptz(3)
+  approvedByUserId String?               @map("approved_by_user_id") @db.Uuid
+  createdAt        DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  contentPost ContentPost              @relation(fields: [contentPostId], references: [id], onDelete: Cascade)
+  approvedBy  User?                    @relation("VariantApprover", fields: [approvedByUserId], references: [id], onDelete: SetNull)
+  attachments ContentMediaAttachment[]
+  revisions   ContentVariantRevision[]
+  approvals   ContentVariantApproval[]
+
+  @@unique([contentPostId, platform])
+  @@index([platform])
+  @@index([approvalStatus])
+  @@index([contentPostId])
+  @@index([approvedByUserId])
+  @@map("content_variants")
+}
+
+model ContentMediaAttachment {
+  id               String   @id @default(uuid()) @db.Uuid
+  contentPostId    String   @map("content_post_id") @db.Uuid
+  contentVariantId String?  @map("content_variant_id") @db.Uuid
+  mediaAssetId     String   @map("media_asset_id") @db.Uuid
+  sortOrder        Int      @default(0) @map("sort_order")
+  altText          String?  @map("alt_text") @db.VarChar(300)
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  contentPost    ContentPost     @relation(fields: [contentPostId], references: [id], onDelete: Cascade)
+  contentVariant ContentVariant? @relation(fields: [contentVariantId], references: [id], onDelete: Cascade)
+  mediaAsset     MediaAsset      @relation(fields: [mediaAssetId], references: [id], onDelete: Cascade)
+
+  @@unique([contentVariantId, mediaAssetId])
+  @@index([contentPostId])
+  @@index([contentVariantId])
+  @@index([mediaAssetId])
+  @@index([sortOrder])
+  @@map("content_media_attachments")
+}
+
+model ContentRevision {
+  id                   String        @id @default(uuid()) @db.Uuid
+  contentPostId        String        @map("content_post_id") @db.Uuid
+  revisionNumber       Int           @map("revision_number")
+  title                String        @db.VarChar(200)
+  masterCaption        String        @map("master_caption") @db.Text
+  status               ContentStatus
+  platforms            Platform[]    @default([])
+  mediaAssetIds        String[]      @default([]) @map("media_asset_ids")
+  changeSummary        String?       @map("change_summary") @db.VarChar(240)
+  restoredFromRevision Int?          @map("restored_from_revision")
+  createdByUserId      String?       @map("created_by_user_id") @db.Uuid
+  createdAt            DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  contentPost ContentPost @relation(fields: [contentPostId], references: [id], onDelete: Cascade)
+  createdBy   User?       @relation("ContentRevisionActor", fields: [createdByUserId], references: [id], onDelete: SetNull)
+
+  @@unique([contentPostId, revisionNumber])
+  @@index([contentPostId, revisionNumber(sort: Desc)])
+  @@index([createdByUserId])
+  @@map("content_revisions")
+}
+
+model ContentVariantRevision {
+  id                   String   @id @default(uuid()) @db.Uuid
+  contentVariantId     String   @map("content_variant_id") @db.Uuid
+  revisionNumber       Int      @map("revision_number")
+  title                String?  @db.VarChar(200)
+  caption              String   @db.Text
+  mediaAssetIds        String[] @default([]) @map("media_asset_ids")
+  changeSummary        String?  @map("change_summary") @db.VarChar(240)
+  restoredFromRevision Int?     @map("restored_from_revision")
+  createdByUserId      String?  @map("created_by_user_id") @db.Uuid
+  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  contentVariant ContentVariant @relation(fields: [contentVariantId], references: [id], onDelete: Cascade)
+  createdBy      User?          @relation("VariantRevisionActor", fields: [createdByUserId], references: [id], onDelete: SetNull)
+
+  @@unique([contentVariantId, revisionNumber])
+  @@index([contentVariantId, revisionNumber(sort: Desc)])
+  @@index([createdByUserId])
+  @@map("content_variant_revisions")
+}
+
+model ContentVariantApproval {
+  id               String                @id @default(uuid()) @db.Uuid
+  contentVariantId String                @map("content_variant_id") @db.Uuid
+  revisionNumber   Int                   @map("revision_number")
+  action           VariantApprovalStatus
+  note             String?               @db.VarChar(500)
+  actorUserId      String?               @map("actor_user_id") @db.Uuid
+  createdAt        DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  contentVariant ContentVariant @relation(fields: [contentVariantId], references: [id], onDelete: Cascade)
+  actor          User?          @relation("VariantApprovalActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([contentVariantId, createdAt(sort: Desc)])
+  @@index([actorUserId])
+  @@map("content_variant_approvals")
 }
