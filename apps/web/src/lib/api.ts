@@ -29,6 +29,8 @@ import type {
   UpdateContentPostInput,
   UpsertContentVariantInput,
 } from '@dxr/shared';
+import { createDemoApi } from './demo-data';
+import { IS_DEMO_MODE } from './demo-mode';
 
 export class ApiError extends Error {
   readonly statusCode: number;
@@ -90,6 +92,18 @@ export interface UploadHandle {
  * and support clean cancellation via abort().
  */
 export function uploadMediaFile(file: File, onProgress: (percent: number) => void): UploadHandle {
+  if (IS_DEMO_MODE) {
+    return {
+      promise: Promise.reject(
+        new ApiError(
+          'Real file uploads are disabled in the public static demo preview. Run the full DXR SocialFlow AI stack locally to upload and validate media.',
+          403,
+        ),
+      ),
+      cancel: () => {},
+    };
+  }
+
   const xhr = new XMLHttpRequest();
 
   const promise = new Promise<MediaAssetDto>((resolve, reject) => {
@@ -147,7 +161,7 @@ export function uploadMediaFile(file: File, onProgress: (percent: number) => voi
   };
 }
 
-export const api = {
+const httpApi = {
   health: () => request<HealthResponse>('/health'),
   login: (body: LoginInput) =>
     request<AuthMeResponse>('/auth/login', {
@@ -293,3 +307,7 @@ export const api = {
       },
     ),
 };
+
+export const api: typeof httpApi = IS_DEMO_MODE
+  ? createDemoApi((message, status) => new ApiError(message, status))
+  : httpApi;

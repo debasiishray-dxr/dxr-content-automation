@@ -46,6 +46,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input, Label, Textarea } from '@/components/ui/field';
 import { api, ApiError } from '@/lib/api';
+import { draftHref } from '@/lib/demo-mode';
 import { cn, formatBytes, formatDateTime } from '@/lib/utils';
 
 type SaveState = 'saved' | 'dirty' | 'saving' | 'error';
@@ -664,7 +665,7 @@ export function ContentComposer({ postId }: { postId: string }) {
     setBusyAction('duplicate');
     try {
       const copy = await api.duplicateContent(post.id);
-      router.push(`/drafts/${copy.id}`);
+      router.push(draftHref(copy.id));
     } catch (err) {
       setBanner({
         tone: 'danger',

@@ -20,6 +20,7 @@ import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input, Label, Textarea } from '@/components/ui/field';
 import { api, ApiError } from '@/lib/api';
+import { draftHref } from '@/lib/demo-mode';
 import { cn } from '@/lib/utils';
 
 export default function NewDraftPage() {
@@ -56,7 +57,7 @@ export default function NewDraftPage() {
         platforms,
         mediaAssetIds: media.map((m) => m.id),
       });
-      router.push(`/drafts/${created.id}`);
+      router.push(draftHref(created.id));
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Unable to create content draft.');
       setSubmitting(false);

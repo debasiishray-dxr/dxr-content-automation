@@ -37,6 +37,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/field';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api, ApiError } from '@/lib/api';
+import { draftHref } from '@/lib/demo-mode';
 import { cn, formatDateTime } from '@/lib/utils';
 import type { ViewMode } from '@/lib/workspace-filters';
 
@@ -384,7 +385,7 @@ export default function DraftsPage() {
                   <tr key={post.id} className="hover:bg-[var(--bg-elevated)]/60">
                     <td className="px-5 py-3.5">
                       <Link
-                        href={`/drafts/${post.id}`}
+                        href={draftHref(post.id)}
                         className="font-medium text-[var(--text-primary)] hover:text-[var(--accent)]"
                       >
                         {post.title}
@@ -454,7 +455,7 @@ export default function DraftsPage() {
                       ) : (
                         <div className="flex items-center justify-end gap-1">
                           <Link
-                            href={`/drafts/${post.id}`}
+                            href={draftHref(post.id)}
                             aria-label={`Edit ${post.title}`}
                             className="rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
                           >
@@ -496,7 +497,7 @@ export default function DraftsPage() {
             >
               <button
                 type="button"
-                onClick={() => router.push(`/drafts/${post.id}`)}
+                onClick={() => router.push(draftHref(post.id))}
                 className="relative aspect-[16/9] w-full overflow-hidden border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-left"
               >
                 {post.primaryThumbnailUrl && post.primaryMediaCategory === 'IMAGE' ? (
@@ -533,7 +534,7 @@ export default function DraftsPage() {
               <div className="flex flex-1 flex-col gap-3 p-4">
                 <div className="min-w-0 space-y-1">
                   <Link
-                    href={`/drafts/${post.id}`}
+                    href={draftHref(post.id)}
                     className="block truncate text-sm font-semibold text-[var(--text-primary)] hover:text-[var(--accent)]"
                   >
                     {post.title}
@@ -595,7 +596,7 @@ export default function DraftsPage() {
                       </span>
                       <div className="flex items-center gap-1">
                         <Link
-                          href={`/drafts/${post.id}`}
+                          href={draftHref(post.id)}
                           className="inline-flex h-7 items-center gap-1 rounded-lg bg-[var(--accent-soft)] px-2.5 text-[11px] font-medium text-[var(--accent)] hover:opacity-90"
                         >
                           <PenLine className="h-3 w-3" aria-hidden="true" />

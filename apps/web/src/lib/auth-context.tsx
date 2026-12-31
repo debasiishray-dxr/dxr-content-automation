@@ -3,6 +3,8 @@
 import type { AuthMeResponse } from '@dxr/shared';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { api, ApiError } from './api';
+import { createDemoAuthSession } from './demo-data';
+import { IS_DEMO_MODE } from './demo-mode';
 
 interface AuthContextValue {
   auth: AuthMeResponse | null;
@@ -15,10 +17,18 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [auth, setAuth] = useState<AuthMeResponse | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [auth, setAuth] = useState<AuthMeResponse | null>(() =>
+    IS_DEMO_MODE ? createDemoAuthSession() : null,
+  );
+  const [loading, setLoading] = useState(!IS_DEMO_MODE);
 
   const refresh = useCallback(async () => {
+    if (IS_DEMO_MODE) {
+      const demoSession = createDemoAuthSession();
+      setAuth(demoSession);
+      setLoading(false);
+      return demoSession;
+    }
     try {
       const data = await api.me();
       setAuth(data);
@@ -34,6 +44,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    if (IS_DEMO_MODE) return;
     void refresh();
   }, [refresh]);
 

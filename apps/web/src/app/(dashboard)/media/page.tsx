@@ -36,6 +36,7 @@ import { Input } from '@/components/ui/field';
 import { Skeleton } from '@/components/ui/skeleton';
 import { SlidePanel } from '@/components/ui/slide-panel';
 import { api, ApiError, uploadMediaFile } from '@/lib/api';
+import { IS_DEMO_MODE } from '@/lib/demo-mode';
 import { cn, formatBytes, formatDateTime } from '@/lib/utils';
 import type { MediaTypeFilter, ViewMode } from '@/lib/workspace-filters';
 
@@ -314,58 +315,65 @@ export default function MediaLibraryPage() {
 
       {/* Drag-and-drop & Mobile File Picker Upload Area */}
       <section aria-label="Upload media files">
-        <div
-          onDragOver={(e) => {
-            e.preventDefault();
-            setIsDragging(true);
-          }}
-          onDragLeave={() => setIsDragging(false)}
-          onDrop={handleDrop}
-          className={cn(
-            'surface-card rounded-2xl border-dashed p-6 transition-colors sm:p-7',
-            isDragging
-              ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
-              : 'border-[var(--border-strong)]',
-          )}
-        >
-          <input
-            ref={fileInputRef}
-            type="file"
-            multiple
-            accept={ACCEPTED_MEDIA_INPUT_ATTR}
-            onChange={handleFileInputChange}
-            className="sr-only"
-            aria-label="Choose media files to upload"
-          />
+        {IS_DEMO_MODE ? (
+          <Alert tone="warning">
+            Real file uploads and deletions are disabled in the public static demo preview. You can
+            browse, search, filter, and preview the labelled sample assets below.
+          </Alert>
+        ) : (
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setIsDragging(true);
+            }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={handleDrop}
+            className={cn(
+              'surface-card rounded-2xl border-dashed p-6 transition-colors sm:p-7',
+              isDragging
+                ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
+                : 'border-[var(--border-strong)]',
+            )}
+          >
+            <input
+              ref={fileInputRef}
+              type="file"
+              multiple
+              accept={ACCEPTED_MEDIA_INPUT_ATTR}
+              onChange={handleFileInputChange}
+              className="sr-only"
+              aria-label="Choose media files to upload"
+            />
 
-          <div className="flex flex-col items-center justify-between gap-4 text-center sm:flex-row sm:text-left">
-            <div className="flex flex-col items-center gap-4 sm:flex-row">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--accent)]">
-                <UploadCloud className="h-6 w-6" aria-hidden="true" />
+            <div className="flex flex-col items-center justify-between gap-4 text-center sm:flex-row sm:text-left">
+              <div className="flex flex-col items-center gap-4 sm:flex-row">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--accent)]">
+                  <UploadCloud className="h-6 w-6" aria-hidden="true" />
+                </div>
+                <div className="space-y-1">
+                  <h2 className="text-base font-semibold tracking-tight text-[var(--text-primary)]">
+                    Drag & drop files, or select from your device
+                  </h2>
+                  <p className="max-w-xl text-xs leading-relaxed text-[var(--text-secondary)]">
+                    Images (JPEG, PNG, WebP, GIF ≤ 20 MB) · Audio (MP3, WAV, M4A, AAC, OGG, FLAC ≤
+                    50 MB) · Video (MP4, WebM, MOV ≤ 100 MB). Verified via binary file signatures
+                    and deduplicated with SHA-256.
+                  </p>
+                </div>
               </div>
-              <div className="space-y-1">
-                <h2 className="text-base font-semibold tracking-tight text-[var(--text-primary)]">
-                  Drag & drop files, or select from your device
-                </h2>
-                <p className="max-w-xl text-xs leading-relaxed text-[var(--text-secondary)]">
-                  Images (JPEG, PNG, WebP, GIF ≤ 20 MB) · Audio (MP3, WAV, M4A, AAC, OGG, FLAC ≤ 50
-                  MB) · Video (MP4, WebM, MOV ≤ 100 MB). Verified via binary file signatures and
-                  deduplicated with SHA-256.
-                </p>
-              </div>
+
+              <Button
+                variant="primary"
+                size="md"
+                onClick={() => fileInputRef.current?.click()}
+                className="shrink-0"
+              >
+                <UploadCloud className="h-4 w-4" aria-hidden="true" />
+                Upload files
+              </Button>
             </div>
-
-            <Button
-              variant="primary"
-              size="md"
-              onClick={() => fileInputRef.current?.click()}
-              className="shrink-0"
-            >
-              <UploadCloud className="h-4 w-4" aria-hidden="true" />
-              Upload files
-            </Button>
           </div>
-        </div>
+        )}
       </section>
 
       {/* Active & Recent Upload Queue */}
